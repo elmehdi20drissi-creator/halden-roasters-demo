@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>Help &amp; FAQ · Halden Roasters</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='19' fill='%23c8102e'/%3E%3Cellipse cx='20' cy='20' rx='7' ry='11' fill='%23fff' transform='rotate(25 20 20)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="demo">Demo store built by Syncoria to show an AI support assistant. Orders and payments are disabled. <a href="#" data-chat>Try the chat →</a></div>
+<header class="nav"><div class="wrap">
+  <a class="brand" href="/"><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#c8102e"/><ellipse cx="20" cy="20" rx="7" ry="11" fill="#fff" transform="rotate(25 20 20)"/><path d="M17 11c5 4 3 13 7 18" stroke="#c8102e" stroke-width="2" fill="none" transform="rotate(25 20 20)"/></svg><span>Halden Roasters</span></a>
+  <nav><a href="/">Shop</a><a href="/help.html" aria-current="page">Help &amp; FAQ</a></nav>
+  <button class="cartbtn" data-cart>Cart <b data-count>0</b></button>
+</div></header>
+<section class="helphero"><div class="wrap">
+  <div><h1>How can we help?</h1><p style="color:var(--mute);font-size:18px;max-width:46ch">Most answers are below. For anything about a specific order, the assistant can check it instantly, 24/7.</p><a class="btn dark" href="#" data-chat>Chat with the assistant</a></div>
+  <form class="track" id="track">
+    <h3>Track an order</h3>
+    <label for="tid">Order number</label><input id="tid" placeholder="HR-2051" required>
+    <label for="tem">Email used for the order</label><input id="tem" type="email" placeholder="lea.martin@example.com" required>
+    <button class="btn dark" style="background:var(--red)">Check my order</button>
+    <p class="note" style="margin:0">Test orders: HR-2051 · lea.martin@example.com, HR-2039 · james.ward@example.com</p>
+  </form>
+</div></section>
+<section class="sec"><div class="wrap">
+  <div class="sechead"><div><h2>Frequently asked questions</h2><p>The assistant answers only from these articles, and shows which one it used.</p></div></div>
+  <div class="faq" id="faq"><p class="note">Loading articles…</p></div>
+</div></section>
+<section class="sec" style="padding-top:0"><div class="wrap">
+  <h2 style="margin-bottom:18px">Still need us?</h2>
+  <div class="contact">
+    <div><h3>Chat</h3><p>Instant answers any time. Ask for a person and we'll open a ticket.</p></div>
+    <div><h3>Email</h3><p>hello@halden-roasters.example, answered within 1 business day.</p></div>
+    <div><h3>Opening hours</h3><p>Monday to Friday, 9:00–18:00 Paris time.</p></div>
+  </div>
+</div></section>
+<footer><div class="wrap"><span>© 2026 Halden Roasters · a demo store, not a real business</span><span>Site and AI assistant by Syncoria, Paris</span></div></footer>
+<aside class="drawer" id="drawer" hidden aria-label="Cart"><button class="close" aria-label="Close cart">✕</button><h2>Your cart</h2><div class="items" id="cartItems"></div><p class="note" id="ship"></p><div style="display:flex;justify-content:space-between;font-weight:700;font-size:18px;margin-bottom:12px"><span>Total</span><span id="cartTotal">€0.00</span></div><button class="btn dark" disabled style="width:100%;opacity:.6">Checkout disabled in this demo</button><p class="note">Questions before you order? <a href="#" data-chat="How much is shipping and how fast is it?">Ask the assistant</a></p></aside>
+<script src="/site.js" defer></script>
+<script src="/widget/chat-widget.js" data-api="/api/chat" data-brand="Halden Roasters" data-color="#c8102e" defer></script>
+<script>
+{
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  fetch('/api/chat').then(r => r.json()).then(d => {
+    document.querySelector('#faq').innerHTML = d.kb.map(k => '<details><summary>' + esc(k.title) + '</summary><p>' + esc(k.text) + '</p></details>').join('');
+  }).catch(() => { document.querySelector('#faq').innerHTML = '<p class="note">Could not load the articles. Ask the assistant instead.</p>'; });
+  document.querySelector('#track').addEventListener('submit', e => {
+    e.preventDefault();
+    window.SupportChat?.open('Where is my order ' + document.querySelector('#tid').value.trim() + '? My email is ' + document.querySelector('#tem').value.trim());
+  });
+}
+</script>
+</body>
+</html>

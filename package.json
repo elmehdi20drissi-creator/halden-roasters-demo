@@ -1,0 +1,9 @@
+{
+  "name": "halden-roasters-demo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Demo coffee shop with an AI support chatbot (Syncoria portfolio)",
+  "scripts": { "dev": "node dev-server.mjs" },
+  "engines": { "node": ">=18" }
+}
