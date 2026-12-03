@@ -1,6 +1,7 @@
 // POST /api/chat  { messages:[{role:'user'|'assistant', content}], state:{} }
 // Picks the engine from environment variables (set them in Vercel → Settings → Environment Variables):
-//   N8N_WEBHOOK_URL   → forward the conversation to an n8n workflow (AI Agent node)
+//   N8N_WEBHOOK_URL   → forward the conversation to the n8n workflow in /n8n (AI Agent + Airtable tools)
+//   N8N_WEBHOOK_SECRET→ optional: sent as x-webhook-secret header so only this site can call n8n
 //   OPENAI_API_KEY    → OpenAI with tool calling (OPENAI_MODEL, default gpt-4o-mini)
 //   ANTHROPIC_API_KEY → Claude with tool calling (ANTHROPIC_MODEL, default claude-haiku-5-5)
 //   none              → built-in search + rules engine (works with no key, for demos)
@@ -63,16 +64,30 @@ async function anthropic(ctx) {
 
 async function n8n(ctx) {
   const last = ctx.messages[ctx.messages.length - 1].content;
+  const headers = { 'content-type': 'application/json' };
+  if (process.env.N8N_WEBHOOK_SECRET) headers['x-webhook-secret'] = process.env.N8N_WEBHOOK_SECRET;
   const r = await fetch(process.env.N8N_WEBHOOK_URL, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ chatInput: last, message: last, sessionId: ctx.sessionId, history: ctx.messages })
+    method: 'POST', headers,
+    body: JSON.stringify({ chatInput: last, sessionId: ctx.sessionId || 'anon', history: ctx.messages })
   });
-  if (!r.ok) throw new Error(`n8n ${r.status}`);
+  if (!r.ok) throw new Error(`n8n ${r.status}: ${(await r.text()).slice(0, 160)}`);
   const d = await r.json().catch(() => ({}));
-  const o = Array.isArray(d) ? d[0] : d;
-  ctx.trace.push({ kind: 'note', title: 'Handled by n8n workflow', detail: 'AI Agent node with the same tools' });
-  if (o.ticket) ctx.tickets.push(o.ticket);
+  const o = Array.isArray(d) ? d[0] || {} : d;
+  ctx.trace.push({ kind: 'note', title: 'Handled by the n8n workflow', detail: 'AI Agent with Airtable tools' });
+  for (const s of o.steps || []) {
+    const tool = String(s.tool || '');
+    const obs = String(s.observation || '');
+    if (tool.includes('help')) ctx.trace.push({ kind: 'search', title: 'Read help articles from Airtable', detail: `${(obs.match(/KB-\d\d/g) || []).filter((v, i, a) => a.indexOf(v) === i).length} articles` });
+    else if (tool.includes('order')) {
+      const found = /Order ID/i.test(obs);
+      ctx.trace.push({ kind: 'order', title: `Looked up order ${s.input?.order_id || ''}`.trim(), detail: found ? 'Order number and email matched' : 'No match: details withheld' });
+    } else if (tool.includes('ticket')) {
+      const num = (obs.match(/"Ticket"\s*:\s*(\d+)/) || [])[1];
+      const t = { id: num ? 'T' + num : 'new', priority: s.input?.priority || 'normal', reason: s.input?.reason || '', summary: s.input?.summary || '' };
+      ctx.tickets.push(t);
+      ctx.trace.push({ kind: 'ticket', title: `Created ticket ${t.id} in Airtable`, detail: `${t.priority} · ${t.reason}` });
+    } else ctx.trace.push({ kind: 'note', title: `Tool: ${tool}`, detail: obs.slice(0, 120) });
+  }
   return o.output || o.reply || o.text || 'Sorry, no answer came back.';
 }
 

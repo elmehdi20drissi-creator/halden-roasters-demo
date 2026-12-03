@@ -17,6 +17,7 @@ public/                 static site (served by Vercel)
 api/chat.js             serverless endpoint: picks the engine, runs tools
 lib/bot.js              knowledge base, orders, search, tools, built-in engine
 dev-server.mjs          local preview: npm run dev → http://localhost:3000
+n8n/                    n8n workflow (AI Agent + Airtable tools) and SETUP.md
 ```
 
 ## Engines (set in Vercel → Settings → Environment Variables)
@@ -25,7 +26,8 @@ dev-server.mjs          local preview: npm run dev → http://localhost:3000
 | none | Built-in search + rules engine. Works with no key and costs nothing. |
 | `OPENAI_API_KEY` (+ `OPENAI_MODEL`) | OpenAI with function calling |
 | `ANTHROPIC_API_KEY` (+ `ANTHROPIC_MODEL`) | Claude with tool use |
-| `N8N_WEBHOOK_URL` | Forwards the conversation to an n8n workflow (AI Agent node). Return `{ "output": "..." }` |
+| `N8N_WEBHOOK_URL` | Forwards the conversation to the n8n workflow in `/n8n` (current demo setup, see `n8n/SETUP.md`) |
+| `N8N_WEBHOOK_SECRET` | Optional shared secret sent as `x-webhook-secret` |
 | `CHAT_ENGINE` | Force one: `builtin`, `openai`, `anthropic`, `n8n` |
 | `TICKET_WEBHOOK_URL` | Optional: every handoff ticket is POSTed here (n8n, Make, Zapier, Slack, Airtable, helpdesk) |
 
