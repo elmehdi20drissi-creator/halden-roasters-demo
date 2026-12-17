@@ -45,21 +45,25 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(204).end();
 
   if (req.method === 'GET') {
-    if (!process.env.N8N_FAQ_URL) return res.status(503).json({ error: 'N8N_FAQ_URL is not set' });
+    const status = {
+      N8N_WEBHOOK_URL: process.env.N8N_WEBHOOK_URL ? 'set (' + new URL(process.env.N8N_WEBHOOK_URL).pathname + ')' : 'MISSING: add it in Vercel, then redeploy',
+      N8N_FAQ_URL: process.env.N8N_FAQ_URL ? 'set (' + new URL(process.env.N8N_FAQ_URL).pathname + ')' : 'missing (help page FAQ will not load)'
+    };
+    if (!process.env.N8N_FAQ_URL) return res.status(200).json({ articles: [], status });
     try {
       const r = await fetch(process.env.N8N_FAQ_URL, { headers: headers() });
       if (!r.ok) throw new Error('n8n ' + r.status);
       const d = await r.json();
       const o = Array.isArray(d) ? d[0] || {} : d;
-      return res.status(200).json({ articles: o.articles || [] });
+      return res.status(200).json({ articles: o.articles || [], status });
     } catch (e) {
       console.error(e);
-      return res.status(502).json({ error: 'Could not load articles' });
+      return res.status(502).json({ error: 'Could not load articles from n8n: ' + String(e.message || e), status });
     }
   }
 
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
-  if (!process.env.N8N_WEBHOOK_URL) return res.status(503).json({ error: 'N8N_WEBHOOK_URL is not set' });
+  if (!process.env.N8N_WEBHOOK_URL) return res.status(503).json({ error: 'N8N_WEBHOOK_URL is not set on Vercel (add it, then redeploy)' });
 
   const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
   const messages = (Array.isArray(body.messages) ? body.messages : [])

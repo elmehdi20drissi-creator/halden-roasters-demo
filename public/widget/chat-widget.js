@@ -120,13 +120,13 @@
     const ty = document.createElement('div'); ty.className = 'ty'; ty.innerHTML = '<i></i><i></i><i></i>'; list.appendChild(ty); list.scrollTop = list.scrollHeight;
     try {
       const r = await fetch(cfg.api, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages: st.msgs.map(({ role, content }) => ({ role, content })), state: st.state, sessionId: st.sid }) });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
+      if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error((j.error || 'Server error') + ' (HTTP ' + r.status + ')'); }
       const d = await r.json();
       st.state = d.state || {};
       const m = { role: 'assistant', content: d.reply, trace: d.trace, engine: d.engine, tickets: d.tickets, citations: d.citations };
       st.msgs.push(m); ty.remove(); add('b', d.reply, false, m);
     } catch (e) {
-      ty.remove(); add('b', "Sorry, I can't connect right now. Please try again in a moment.", true);
+      ty.remove(); add('b', "Sorry, I can't connect right now. Please try again in a moment." + (st.debug ? '\n\nDetails: ' + e.message : ''), true);
       st.msgs.pop();
     }
     busy = false; sendBtn.disabled = false; input.focus();
