@@ -285,8 +285,8 @@
     },
     {
       "parameters": {
-        "content": "## Halden Roasters support bot\nWebsite chat (Vercel /api/chat) → this webhook → AI Agent with 3 Airtable tools → reply.\n\n**Setup:** add your Airtable token and OpenAI key to the nodes, activate, copy the Production webhook URL into Vercel as `N8N_WEBHOOK_URL`.\n\nSwap the model node for Anthropic, Mistral or Gemini without touching the rest.",
-        "height": 220,
+        "content": "## Halden Roasters support bot\n**Chat:** website (Vercel /api/chat) → Chat Webhook → AI Agent with 3 Airtable tools → reply.\n**FAQ:** help page → FAQ Webhook → Airtable Help Articles → JSON.\n\nAll AI keys and data live here and in Airtable. Vercel only needs the two Production webhook URLs.\nSwap the model node (OpenAI, Claude, Mistral, Gemini) without touching anything else.",
+        "height": 240,
         "width": 520
       },
       "id": "df67f9d6-ba46-48d5-9b02-df0e0489406e",
@@ -296,6 +296,84 @@
       "position": [
         -40,
         40
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "halden-faq",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "e6e0fa5c-e1ca-492d-8bb5-03ab1ab10292",
+      "name": "FAQ Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        820
+      ],
+      "webhookId": "59704e3d-a77a-4b49-bfb5-e9e9731f9828"
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "appJSsvSCRoPRz58d",
+          "mode": "id"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblwiC1bGRdVrrzMz",
+          "mode": "id"
+        },
+        "filterByFormula": "{Active}",
+        "returnAll": true,
+        "options": {
+          "fields": [
+            "Article ID",
+            "Title",
+            "Answer"
+          ]
+        }
+      },
+      "id": "d17b32ef-8362-4684-9e06-fdd16d89502a",
+      "name": "Get Articles",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        220,
+        820
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const articles = $input.all()\n  .map(i => i.json.fields || i.json)\n  .filter(f => f && f['Article ID'])\n  .map(f => ({ id: f['Article ID'], title: f.Title, text: f.Answer }))\n  .sort((a, b) => a.id.localeCompare(b.id));\nreturn [{ json: { articles } }];"
+      },
+      "id": "5f10c57a-e10c-4b8a-8829-1ada54168438",
+      "name": "Format FAQ",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        820
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "41bb6428-5c9f-4755-8fd7-90527568285d",
+      "name": "Respond FAQ",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        820
       ]
     }
   ],
@@ -372,6 +450,39 @@
           {
             "node": "Support Agent",
             "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FAQ Webhook": {
+      "main": [
+        [
+          {
+            "node": "Get Articles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Articles": {
+      "main": [
+        [
+          {
+            "node": "Format FAQ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format FAQ": {
+      "main": [
+        [
+          {
+            "node": "Respond FAQ",
+            "type": "main",
             "index": 0
           }
         ]

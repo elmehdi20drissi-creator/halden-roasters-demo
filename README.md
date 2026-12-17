@@ -1,37 +1,44 @@
-# Halden Roasters: AI support chatbot demo
+# Halden Roasters: AI support chatbot demo (n8n)
 
-A small demo coffee shop (shop page and help page) with an AI support assistant in a chat bubble. Built by Syncoria as a portfolio demo. The store, orders and emails are sample data, and checkout is disabled.
+A small demo coffee shop (shop page + help page) with an AI support assistant in a chat bubble.
+Built by Syncoria as a portfolio demo. The store, orders and emails are sample data, and checkout is disabled.
+
+## How it works
+```
+Website (Vercel)                 n8n                                   Airtable
+chat bubble ──► /api/chat ──►  Chat Webhook ─► AI Agent ─► tools ──►  Help Articles / Orders / Tickets
+help page   ──► /api/chat ──►  FAQ Webhook  ─► Get Articles ──────►  Help Articles
+```
+- **Website**: only shows the chat and the pages. No AI key and no business data in the code.
+- **n8n**: the AI Agent (model, prompt, memory) and its 3 tools: `get_help_articles`, `lookup_order`, `create_ticket`.
+- **Airtable**: the single source of data. Edit a help article and both the bot and the help page change immediately.
 
 ## What the assistant does
-- Answers only from the help-center articles and cites them (`[KB-03]`)
-- Looks up orders only after the email matches the order number
-- Hands off to a human with a ticket (summary, priority, reason) when the customer asks for a person, is frustrated, reports a damaged item, or the bot doesn't know
-- "How it works" button in the chat shows each step: search results, tool calls, decision, engine
+- Answers only from the help articles and cites them (`[KB-03]`)
+- Shows an order only when the order number and the email match
+- Hands off to a human by creating a ticket in Airtable (summary, priority, reason) when the customer asks for a person, is frustrated, reports a damaged item, or the bot doesn't know
+- The "How it works" button in the chat shows each step the agent took
 
 ## Project structure
 ```
-public/                 static site (served by Vercel)
+public/                 static site
   index.html            shop page
-  help.html             FAQ + order tracking
+  help.html             FAQ (live from Airtable) + order tracking
   widget/chat-widget.js drop-in chat widget (one <script> tag on any site)
-api/chat.js             serverless endpoint: picks the engine, runs tools
-lib/bot.js              knowledge base, orders, search, tools, built-in engine
-dev-server.mjs          local preview: npm run dev → http://localhost:3000
-n8n/                    n8n workflow (AI Agent + Airtable tools) and SETUP.md
+api/chat.js             thin proxy from the website to the n8n webhooks
+n8n/                    workflow to import + SETUP.md
+dev-server.mjs          local preview: N8N_WEBHOOK_URL=... npm run dev
 ```
 
-## Engines (set in Vercel → Settings → Environment Variables)
-| Variable | Engine |
+## Vercel environment variables
+| Variable | |
 |---|---|
-| none | Built-in search + rules engine. Works with no key and costs nothing. |
-| `OPENAI_API_KEY` (+ `OPENAI_MODEL`) | OpenAI with function calling |
-| `ANTHROPIC_API_KEY` (+ `ANTHROPIC_MODEL`) | Claude with tool use |
-| `N8N_WEBHOOK_URL` | Forwards the conversation to the n8n workflow in `/n8n` (current demo setup, see `n8n/SETUP.md`) |
-| `N8N_WEBHOOK_SECRET` | Optional shared secret sent as `x-webhook-secret` |
-| `CHAT_ENGINE` | Force one: `builtin`, `openai`, `anthropic`, `n8n` |
-| `TICKET_WEBHOOK_URL` | Optional: every handoff ticket is POSTed here (n8n, Make, Zapier, Slack, Airtable, helpdesk) |
+| `N8N_WEBHOOK_URL` | Production URL of the **Chat Webhook** node (required) |
+| `N8N_FAQ_URL` | Production URL of the **FAQ Webhook** node (help page) |
+| `N8N_WEBHOOK_SECRET` | Optional, sent as `x-webhook-secret` so only this site can call n8n |
+| `ALLOWED_ORIGIN` | Optional, locks the API to one domain when the widget is embedded elsewhere |
 
-If the AI engine fails, the API falls back to the built-in engine, so the demo never shows an error.
+If n8n doesn't answer, the chat shows a polite "unavailable, email us" message.
 
 ## Add the widget to any website
 ```html
@@ -39,7 +46,6 @@ If the AI engine fails, the API falls back to the built-in engine, so the demo n
         data-api="https://YOUR-DEPLOYMENT.vercel.app/api/chat"
         data-brand="Your Shop" data-color="#c8102e" defer></script>
 ```
-CORS is open by default. Set `ALLOWED_ORIGIN` to the client's domain to restrict it.
 
 ## Deploy
-Push to GitHub, import the repo in Vercel (no build settings needed), and every push redeploys automatically.
+Push to GitHub, import the repo in Vercel (no build settings), set the variables above. Every push redeploys.

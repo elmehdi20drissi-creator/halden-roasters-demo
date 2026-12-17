@@ -27,7 +27,7 @@
   </form>
 </div></section>
 <section class="sec"><div class="wrap">
-  <div class="sechead"><div><h2>Frequently asked questions</h2><p>The assistant answers only from these articles, and shows which one it used.</p></div></div>
+  <div class="sechead"><div><h2>Frequently asked questions</h2><p>These answers come live from the help-center table in Airtable. The assistant answers only from them and shows which one it used.</p></div></div>
   <div class="faq" id="faq"><p class="note">Loading articles…</p></div>
 </div></section>
 <section class="sec" style="padding-top:0"><div class="wrap">
@@ -46,7 +46,7 @@
 {
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   fetch('/api/chat').then(r => r.json()).then(d => {
-    document.querySelector('#faq').innerHTML = d.kb.map(k => '<details><summary>' + esc(k.title) + '</summary><p>' + esc(k.text) + '</p></details>').join('');
+    document.querySelector('#faq').innerHTML = (d.articles || []).map(k => '<details><summary>' + esc(k.title) + '</summary><p>' + esc(k.text) + '</p></details>').join('');
   }).catch(() => { document.querySelector('#faq').innerHTML = '<p class="note">Could not load the articles. Ask the assistant instead.</p>'; });
   document.querySelector('#track').addEventListener('submit', e => {
     e.preventDefault();

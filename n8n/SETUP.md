@@ -11,7 +11,7 @@ n8n → **Workflows → Import from file** → `n8n/halden-support-workflow.json
 ## 2. Add credentials
 - **Airtable**: create a personal access token at airtable.com/create/tokens with scopes
   `data.records:read`, `data.records:write`, `schema.bases:read` and access to the base above.
-  Select it in the 3 Airtable tool nodes (`get_help_articles`, `lookup_order`, `create_ticket`).
+  Select it in the 4 Airtable nodes (`get_help_articles`, `lookup_order`, `create_ticket`, `Get Articles`).
 - **OpenAI**: add your API key in the *OpenAI Chat Model* node.
   To use Claude, Mistral or Gemini instead, replace only that node.
 
@@ -24,10 +24,11 @@ curl -X POST "<TEST URL>" -H "content-type: application/json" \
 You should get `{"output":"...","steps":[...]}`.
 
 ## 4. Connect the website
-1. Activate the workflow and copy the **Production URL** of the webhook.
-2. Vercel → Project → Settings → Environment Variables → `N8N_WEBHOOK_URL` = that URL.
-3. Redeploy (Deployments → ⋯ → Redeploy). The chat now runs on n8n.
-   If n8n is down, the site falls back to the built-in engine automatically.
+1. Activate the workflow.
+2. Copy the **Production URL** of **Chat Webhook** → Vercel → Settings → Environment Variables → `N8N_WEBHOOK_URL`.
+3. Copy the **Production URL** of **FAQ Webhook** → `N8N_FAQ_URL` (the help page lists the articles from Airtable).
+4. Redeploy (Deployments → ⋯ → Redeploy).
+   If n8n is down, the chat shows a polite "unavailable, email us" message.
 
 ## Optional: lock the webhook
 Set `N8N_WEBHOOK_SECRET` in Vercel; the site sends it as the `x-webhook-secret` header.
